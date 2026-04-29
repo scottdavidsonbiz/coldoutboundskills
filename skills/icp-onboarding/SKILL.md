@@ -9,7 +9,7 @@ Conversational intake. The user arrives with a business; this skill produces a `
 
 ## Why this exists
 
-Most cold email fails because the sender didn't define the ICP tightly enough. "B2B SaaS founders" is not an ICP. "VP of RevOps at 50-500 person B2B SaaS companies in the US that raised Series B in the last 12 months" is an ICP — you can put it into Prospeo and get a list.
+Most cold email fails because the sender didn't define the ICP tightly enough. "B2B SaaS founders" is not an ICP. "VP of RevOps at 50-500 person B2B SaaS companies in the US that raised Series B in the last 12 months" is an ICP — you can hand it to a list-builder (Deepline waterfall, Apollo, PDL, Prospeo, Crustdata) and get a list.
 
 This skill forces that precision up front. It also separates **hard filters** (must match) from **soft preferences** (nice-to-have), because the #1 mistake beginners make is treating every ICP criterion as required, ending up with a list of 200 leads instead of 5,000.
 
@@ -60,7 +60,7 @@ Ask these questions in order. Do NOT batch them — wait for each answer before 
 2. **Who is your single best customer — name them.** (Helps anchor everything else. If they hesitate, ask for the last 3 customers by revenue or fit. If case studies on the website name customers, propose those.)
 3. **What job title buys this?** (Push back if they say "CEO" for anything >50 employees. Probably not true.)
 4. **Headcount range — hard minimum and hard maximum?** (E.g. 20-500. Not "enterprise" — actual numbers.)
-5. **Industries — in or out?** (Use the Prospeo industry taxonomy: see `references/prospeo-industries.md`. Mark IN or OUT — no fuzzy.)
+5. **Industries — in or out?** (Use the Prospeo industry taxonomy as the reference vocabulary: see `references/prospeo-industries.md`. Mark IN or OUT — no fuzzy. Prospeo's taxonomy maps cleanly to Apollo, PDL, and Deepline-routed providers, so it's the safest common denominator.)
 6. **Geography — countries only, or specific states/regions?**
 7. **Any triggers that matter?** (Recent fundraise, new hires in a role, tech on website, recent product launch, specific Google Ads spend.)
 8. **Any disqualifiers?** (Competitors, existing customers, partners — domains to exclude.)
@@ -69,12 +69,13 @@ Ask these questions in order. Do NOT batch them — wait for each answer before 
 11. **Tone — casual or formal? Peer-to-peer or vendor-to-buyer?**
 12. **Banned words / legal constraints** (any industries that restrict language, e.g. healthcare, finance, crypto).
 
-### 3. Translate into Prospeo filters
+### 3. Translate into provider-agnostic filters
 
-Take the answers and draft Prospeo-compatible filters:
+Take the answers and draft filters that any list-builder (Deepline, Apollo, PDL, Prospeo, Crustdata) can consume. The output is the YAML in step 5 — no provider-specific shaping yet. Conversion to a specific provider's API shape happens in the list-building skill.
+
 - Job titles → exact titles + common synonyms (VP of Sales = VP Sales = Head of Sales = SVP Sales)
-- Industries → match the 256 valid Prospeo industry names. See `references/prospeo-industries.md`.
-- Headcount → map to Prospeo buckets (1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5001-10000, 10001+)
+- Industries → use the Prospeo industry taxonomy as the canonical vocabulary (256 names, see `references/prospeo-industries.md`). Apollo and PDL accept these directly or with small mappings; Deepline can route to whichever provider you pick.
+- Headcount → standard buckets (1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5001-10000, 10001+)
 - Geography → country codes or state lists
 
 ### 4. Split hard vs soft
@@ -147,7 +148,7 @@ Print the yaml back to the user and ask "look right?" before ending the conversa
 - **Don't accept "SMBs" as an answer.** Ask for headcount numbers.
 - **"Our ICP is anyone who needs X"** = they don't have an ICP. Push for a named-customer example.
 - **Titles: always include synonyms.** "VP of Talent" without "VP of People", "Head of Talent", "Chief People Officer" will miss 60% of matches.
-- **Prospeo industries: exact match required.** "Manufacturing" is not a valid Prospeo industry. "General Manufacturing" is. See `references/prospeo-industries.md`.
+- **Industry names: use the canonical taxonomy exactly.** "Manufacturing" is not a valid name in the Prospeo taxonomy this kit uses. "General Manufacturing" is. See `references/prospeo-industries.md`. This matters whether you're routing through Deepline → Prospeo, hitting Apollo directly, or filtering a PDL pull.
 - **Triggers are NEVER hard filters.** If you make "must have raised in last 6 months" a hard filter, your list shrinks 20x and most of those companies are already getting pitched by everyone.
 
 ## What to do next

@@ -28,9 +28,9 @@ The single entry point for a fresh user. Replaces "stare at 29 skills and guess 
 
 Before touching any business context, ask:
 
-1. **"Do you already have sending domains + inboxes set up on Smartlead?"** (yes / no / not sure)
+1. **"Do you already have sending domains + inboxes set up on Instantly?"** (yes / no / not sure)
 2. **"At least 20 inboxes that have been warming for 2+ weeks?"** (yes / no)
-3. **"Do you have API keys for Smartlead + Prospeo + MillionVerifier in your `.env`?"** (yes / partial / no)
+3. **"Do you have `INSTANTLY_API_KEY` in your `.env` and a working Deepline install for enrichment?"** (yes / partial / no)
 
 These answers determine the next-step menu at Step 6. Save them as `infrastructure_status` in the profile.
 
@@ -88,9 +88,8 @@ Full strategy in: profiles/<slug>/campaign-strategy.md
 
 ## Infrastructure Readiness
 Based on your Step 1 answers:
-- [ ] SMARTLEAD_API_KEY in .env: <yes/no>
-- [ ] PROSPEO_API_KEY in .env: <yes/no>
-- [ ] MILLIONVERIFIER_API_KEY in .env: <yes/no>
+- [ ] INSTANTLY_API_KEY in .env: <yes/no>
+- [ ] Deepline installed and working: <yes/no>
 - [ ] Domains purchased: <yes/no>
 - [ ] Inboxes warmed 2+ weeks: <yes/no>
 
@@ -115,7 +114,7 @@ to warm). Menu:
 Pick A / B / C:
 ```
 
-If A: orient the user, then invoke `/zapmail-domain-setup-public`. After that skill completes, invoke `/smartlead-inbox-manager` for config. Remind the user to wait 2 weeks for warmup before launching.
+If A: orient the user, then invoke domain/inbox setup (Scott uses Instantly — domains via Dynadot or similar, inboxes via Instantly's built-in inbox provisioning or Zapmail). Remind the user to wait 2 weeks for warmup before launching.
 
 **If INFRASTRUCTURE READY (warmed inboxes + API keys present):**
 
@@ -124,16 +123,16 @@ Look at the ICP type in the profile and recommend a list-building skill:
 ```
 Your infra is ready. Time to build your list. Based on your ICP (<summary>), the best fit is:
 
-[A] /prospeo-full-export       → title-first search (best for: VP/Director/Head roles in specific industries)
-[B] /disco-like                → lookalike discovery (best for: "more companies like <seed domains>")
-[C] /google-maps-list-builder  → local SMBs (best for: restaurants, clinics, contractors, etc.)
-[D] /blitz-list-builder        → domain-first (best for: named-account ABM, specific company list)
-[E] /competitor-engagers       → LinkedIn engagement (best for: people actively engaged with competitors)
+[A] Deepline waterfall (apollo / pdl / prospeo) → title-first search (best for: VP/Director/Head roles in specific industries)
+[B] /disco-like                                  → lookalike discovery (best for: "more companies like <seed domains>")
+[C] Deepline serper (Google Maps)                → local SMBs (best for: restaurants, clinics, contractors, etc.)
+[D] Deepline peopledatalabs (domain-first)       → named-account ABM, specific company list
+[E] /competitor-engagers                         → LinkedIn engagement (best for: people actively engaged with competitors)
 
 Recommendation: <one of A-E based on ICP>. Pick A / B / C / D / E:
 ```
 
-Invoke the picked skill. After it completes, remind user: `/icp-prompt-builder` runs inside that skill (required step), then `/list-quality-scorecard`, then `/campaign-copywriting`, then `/smartlead-campaign-upload-public`.
+Invoke the picked skill or hand off the ICP filters to a Deepline pipeline. After list is built: `/list-quality-scorecard`, then `/campaign-copywriting`, then upload to Instantly via `lib/instantly.ts` in your context-os repo (or whatever upload path you've wired).
 
 ### Step 7: Offer to open the plan
 
@@ -142,7 +141,7 @@ Print the `campaign-plan.md` path. Offer `open <path>` if macOS.
 ## Safeguards
 
 - **Don't re-run `/icp-onboarding` blindly.** If a profile exists, ASK before overwriting.
-- **Don't auto-invoke `/zapmail-domain-setup-public`.** It spends real money. Always confirm first.
+- **Don't auto-invoke domain purchase scripts.** They spend real money. Always confirm first.
 - **Don't skip the 2-week warmup warning.** Make it loud if the user picks option [C] of the no-infra menu.
 
 ## Why this skill exists
@@ -162,9 +161,8 @@ Follow whichever branch your Step 6 menu selected. The skill hands you off clean
 - `/icp-onboarding` — invoked in step 2 (scrapes website + interviews)
 - `/lead-magnet-brainstorm` — invoked in step 3 (picks free offer)
 - `/campaign-strategy` — invoked in step 4 (15-25 campaign ideas)
-- `/zapmail-domain-setup-public` — offered in step 6 if no infra
-- `/smartlead-inbox-manager` — offered in step 6 after domain setup
-- `/prospeo-full-export`, `/disco-like`, `/google-maps-list-builder`, `/blitz-list-builder`, `/competitor-engagers` — offered in step 6 if infra ready
+- Instantly inbox setup — offered in step 6 if no infra (run via Instantly UI or your own provisioning scripts)
+- Deepline (apollo / pdl / prospeo / serper / peopledatalabs), `/disco-like`, `/competitor-engagers` — offered in step 6 if infra ready
 
 ## References
 

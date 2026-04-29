@@ -239,46 +239,52 @@ After presenting the markdown-formatted copy above, ALSO write a machine-readabl
 profiles/<business-slug>/campaigns/<campaign-slug>/variants.yaml
 ```
 
-This file is consumed by `/smartlead-campaign-upload-public` to launch the campaign. Schema:
+This file is consumed by an Instantly upload script (e.g. `lib/instantly.ts` `createCampaign()` in your context-os repo). Schema mirrors Instantly's `CreateCampaignPayload`:
 
 ```yaml
 name: "<campaign name>"
 schedule:
-  timezone: America/New_York
-  days: [1, 2, 3, 4, 5]
-  start_hour: "08:00"
-  end_hour: "17:00"
-  min_time_btw_emails: 10
-  max_leads_per_day: 30
-inbox_selection:
-  tag: active
-  count: 20
+  timezone: America/Chicago         # or America/New_York
+  days: { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1 }   # Mon-Fri
+  from: "09:00"
+  to: "17:00"
+campaign_settings:
+  email_gap: 10            # minutes between emails per inbox
+  daily_limit: 50          # per inbox per day
+  stop_on_reply: true
 sequences:
-  - step: 1
-    delay_days: 0
-    variants:
-      - label: A
-        subject: "<from Approach A/B/C above>"
-        body: "<full body with {{variables}}>"
-      - label: B
-        subject: "..."
-        body: "..."
-      - label: C
-        subject: "..."
-        body: "..."
-  - step: 2
-    delay_days: 3
-    variants:
-      - label: A
-        subject: ""   # empty for threaded follow-up
-        body: "..."
-  - step: 3
-    delay_days: 4
-    variants:
-      - label: A
-        subject: "<new thread subject>"
-        body: "..."
+  - steps:
+      - type: email
+        delay: 0           # day 0
+        variants:
+          - label: A
+            subject: "<from Approach A/B/C above>"
+            body: |
+              <full body with {{variables}} — plain text. The upload script
+              wraps this with textToHtml() before posting to Instantly.>
+          - label: B
+            subject: "..."
+            body: "..."
+          - label: C
+            subject: "..."
+            body: "..."
+      - type: email
+        delay: 3           # Instantly enforces min 3-day delay between steps
+        variants:
+          - label: A
+            subject: ""    # empty subject = threaded follow-up
+            body: "..."
+      - type: email
+        delay: 4
+        variants:
+          - label: A
+            subject: "<new thread subject>"
+            body: "..."
 ```
+
+**Variable syntax:** Instantly uses `{{firstName}}` / `{{companyName}}` for built-ins (camelCase, set inside `custom_variables` on each lead). Custom AI vars like `{{ai_customer_type}}` go into the same `custom_variables` map per-lead. Different syntax than Smartlead's snake_case + campaign-ID-scoped fields.
+
+**Account selection:** Instantly does NOT take an `inbox_selection.tag` like Smartlead. You assign sending accounts to a campaign via Instantly's UI or a separate API call after creation. Don't put that in `variants.yaml`.
 
 Critical: the YAML body content MUST match the markdown body exactly — same variables, same line breaks, same words. This is the same copy, just serialized for programmatic upload.
 
@@ -898,14 +904,14 @@ Now work stepwise with confidence.
 
 **Run `/spam-word-checker`** — it auto-triggers on any cold email draft. Make sure no banned phrases slipped in. Also self-review for: em dashes, vague CTAs ("let me know"), "partnership opportunity" subjects, and generic AI first lines.
 
-Then **run `/smartlead-campaign-upload-public`** — it takes your `variants.yaml` + a leads.csv and creates the campaign in Smartlead in DRAFT mode. You review in the Smartlead UI and hit Start manually.
+Then **upload to Instantly** — feed your `variants.yaml` + a leads.csv into your Instantly upload script (e.g. `lib/instantly.ts` `createCampaign()` + `addLeadsToCampaign()` in context-os). Campaigns are created in DRAFT status by default (status `0`). Review in the Instantly UI, assign sending accounts, then activate.
 
-**Or wait:** if you don't have a list yet, pause here and run your list-building skill (`/prospeo-full-export`, `/disco-like`, `/google-maps-list-builder`, etc). Save the `variants.yaml` — it'll be waiting when you're ready.
+**Or wait:** if you don't have a list yet, pause here and run a list-building skill (Deepline waterfall via `/build-tam`, `/disco-like`, etc). Save the `variants.yaml` — it'll be waiting when you're ready.
 
 ## Related skills
 
 - `/campaign-strategy` — produces the campaign brief this skill writes copy for
 - `/icp-onboarding` — produces `client-profile.yaml` with ICP + offer context
 - `/spam-word-checker` — auto-triggers during copy generation
-- `/smartlead-campaign-upload-public` — takes the `variants.yaml` this skill produces and uploads to Smartlead
+- Instantly upload (`lib/instantly.ts` `createCampaign` + `addLeadsToCampaign`) — takes the `variants.yaml` this skill produces and uploads to Instantly
 
